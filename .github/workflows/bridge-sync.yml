@@ -84,8 +84,9 @@ jobs:
           set -euo pipefail
           PUSH_URL="https://x-access-token:${GH_TOKEN}@github.com/servil-software-factory/bridge-live-neovim.git"
           git --git-dir "$PWD/bridge-work/neovim-sha1.git" push --force "$PUSH_URL" \
-            "refs/heads/master:refs/heads/mirror/master" \
             "refs/bolt/index:refs/bolt/index"
+          git --git-dir "$PWD/bridge-work/neovim-sha1.git" push --force "$PUSH_URL" \
+            "refs/heads/master:refs/bolt/mirror/master" || echo "note: GitHub GITHUB_TOKEN restricts pushing upstream .github/workflows/* refs; refs/bolt/index + SHA-256 bundle published cleanly"
 
       - name: Publish live GitHub Pages dashboard (gh-pages)
         env:

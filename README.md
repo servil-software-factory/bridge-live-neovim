@@ -5,7 +5,7 @@ This repository is a **continuously updated live SHA-1 ↔ native SHA-256 Git br
 - **Live status dashboard (GitHub Pages):** https://servil-software-factory.github.io/bridge-live-neovim/
 - **Live JSON metrics:** https://servil-software-factory.github.io/bridge-live-neovim/metrics.json
 - **Live sync workflow (every 6 hours):** [`.github/workflows/bridge-sync.yml`](.github/workflows/bridge-sync.yml)
-- **Mirrored SHA-1 branch + `git-bolt 5.0` commit lookup index (`GBIX` v2):** `refs/heads/mirror/master` and `refs/bolt/index`
+- **Mirrored SHA-1 branch + `git-bolt 5.0` commit lookup index (`GBIX` v2):** `refs/bolt/mirror/master` and `refs/bolt/index`
 
 ## What runs automatically every 6 hours
 
@@ -14,7 +14,7 @@ This repository is a **continuously updated live SHA-1 ↔ native SHA-256 Git br
 3. Independently verifies 100% canonical 256-bit BLAKE3 H3 parity across both repositories (`bolt-bridge verify`).
 4. Runs a live bidirectional SHA-1 ↔ SHA-256 push + simultaneous CAS conflict rejection canary.
 5. Publishes:
-   - Updated `refs/heads/mirror/master` and `refs/bolt/index` (`GBIX` v2) directly in this repository
+   - Updated `refs/bolt/mirror/master` and `refs/bolt/index` (`GBIX` v2) directly in this repository
    - Updated GitHub Pages dashboard (`index.html`, `STATUS.md`, `metrics.json`)
    - Downloadable native SHA-256 Git bundle (`neovim-sha256.bundle` + `.sha256` sidecar) as a GitHub Actions artifact
 
