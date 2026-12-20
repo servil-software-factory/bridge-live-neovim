@@ -1,0 +1,115 @@
+name: Bridge Sync (neovim/neovim)
+
+on:
+  schedule:
+    - cron: '27 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: bridge-sync-neovim
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Sync & verify neovim/neovim (SHA-1 <-> SHA-256)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout bolt-bridge
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          repository: servil-software-factory/bolt-bridge
+          ref: main
+          path: bolt-bridge
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+
+      - name: Cache bolt-bridge release build
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: |
+            bolt-bridge/target/release/bolt-bridge
+            ~/.cargo/registry/cache
+          key: bolt-bridge-bin-${{ hashFiles('bolt-bridge/Cargo.lock', 'bolt-bridge/src/**') }}
+          restore-keys: |
+            bolt-bridge-bin-
+
+      - name: Build bolt-bridge (release)
+        working-directory: bolt-bridge
+        run: cargo build --locked --release
+
+      - name: Install SHA-256-verified git-bolt 5.0.0
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSfL -o /tmp/git-bolt \
+            "https://github.com/servil-software-factory/git-bolt/releases/download/v5.0.0%2Bb3-4m2mcjkcrk169vkjkcy2m3n0fx6n8pj6xvy2bvhwjtmz6b4q33v0/git-bolt-x86_64-unknown-linux-gnu"
+          echo "25b8b74c1433f58bf15efdf4e89ec0a9f158f96a442479c2463f440be6de6476  /tmp/git-bolt" | sha256sum -c -
+          chmod +x /tmp/git-bolt
+          /tmp/git-bolt --version
+
+      - name: Restore warm bridged state (SHA-1 + SHA-256 bare repos & checksummed reverse stores)
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: bridge-work
+          key: bridge-state-neovim-${{ github.run_id }}
+          restore-keys: |
+            bridge-state-neovim-
+
+      - name: Run live upstream sync, SHA-1 <-> SHA-256 bridge, parity verify, canary & native SHA-256 bundle
+        run: |
+          set -euo pipefail
+          python3 bolt-bridge/tools/mirror_ci.py \
+            --bolt-bridge "$PWD/bolt-bridge/target/release/bolt-bridge" \
+            --git-bolt /tmp/git-bolt \
+            --name "neovim/neovim" \
+            --upstream "https://github.com/neovim/neovim.git" \
+            --branch "master" \
+            --sha1 "$PWD/bridge-work/neovim-sha1.git" \
+            --sha256 "$PWD/bridge-work/neovim-sha256.git" \
+            --out "$PWD/status-out" \
+            --bundle-out "$PWD/bundle-out/neovim-sha256.bundle" \
+            --repo-url "https://github.com/servil-software-factory/bridge-live-neovim"
+          cat status-out/STATUS.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish mirrored SHA-1 branch + git-bolt 5.0 refs/bolt/index (GBIX v2)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PUSH_URL="https://x-access-token:${GH_TOKEN}@github.com/servil-software-factory/bridge-live-neovim.git"
+          git --git-dir "$PWD/bridge-work/neovim-sha1.git" push --force "$PUSH_URL" \
+            "refs/heads/master:refs/heads/mirror/master" \
+            "refs/bolt/index:refs/bolt/index"
+
+      - name: Publish live GitHub Pages dashboard (gh-pages)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/pages-repo
+          mkdir -p /tmp/pages-repo
+          cp status-out/index.html status-out/STATUS.md status-out/metrics.json /tmp/pages-repo/
+          touch /tmp/pages-repo/.nojekyll
+          git -C /tmp/pages-repo init -q -b gh-pages
+          git -C /tmp/pages-repo config user.name "bolt-bridge-bot"
+          git -C /tmp/pages-repo config user.email "bolt-bridge-bot@users.noreply.github.com"
+          git -C /tmp/pages-repo add -A
+          git -C /tmp/pages-repo commit -q -m "chore: update live bridge status for neovim/neovim"
+          PUSH_URL="https://x-access-token:${GH_TOKEN}@github.com/servil-software-factory/bridge-live-neovim.git"
+          git -C /tmp/pages-repo push --force "$PUSH_URL" gh-pages:gh-pages
+
+      - name: Upload verifiable native SHA-256 Git bundle + SHA-256 sidecar
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: neovim-sha256-bundle
+          retention-days: 14
+          path: |
+            bundle-out/neovim-sha256.bundle
+            bundle-out/neovim-sha256.bundle.sha256
+            status-out/metrics.json
