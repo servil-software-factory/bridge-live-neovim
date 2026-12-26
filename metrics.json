@@ -1,0 +1,21 @@
+{
+  "name": "neovim/neovim",
+  "upstream": "https://github.com/neovim/neovim.git",
+  "branch": "master",
+  "updated_utc": "2026-12-26T18:30:26Z",
+  "commit_count": 39159,
+  "commits_ported_this_run": 0,
+  "sha1_tip": "fccbf6028b2cb197d295a64d4f968dfe53d0590f",
+  "sha256_tip": "7918ff74ad8dfd710815333c592e3878d2b13c7d15bf61555ad7b6851afa8d4b",
+  "blake3_tip": "fpx86xr5tpsp1ekvknfr56hkzz61ks5853a5xttd610sd15tcy7h",
+  "fetch_s": 0.119,
+  "bridge_s": 0.069,
+  "verify_s": 17.495,
+  "parity_verified": true,
+  "index_fetch_verified": true,
+  "bundle": {
+    "file": "neovim-sha256.bundle",
+    "bytes": 132532901,
+    "sha256": "e574866411c5817d6740246a959cdd1ba01d55df8259c15aeb17bcb3311f8a78"
+  }
+}
